@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String // bcrypt hash
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  logoUrl      String?
+  // RazorpayX (secret stored encrypted)
+  rzpKeyId     String?
+  rzpKeySecret String?
+  rzpAccountNo String?
+  // Payroll config
+  lopBasis     LopBasis @default(CALENDAR_DAYS)
+  weeklyOffs   Int      @default(8) // used only when lopBasis = WORKING_DAYS
+  stdHoursDay  Int      @default(8)
+  otMultiplier Float    @default(1.0)
+  payoutMode   String   @default("IMPS") // IMPS | NEFT | UPI
+  statutoryOn  Boolean  @default(false)
+  users        User[]
+  employees    Employee[]
+  runs         PayrollRun[]
+  createdAt    DateTime @default(now())
+}
+
+enum LopBasis {
+  CALENDAR_DAYS
+  FIXED_30
+  WORKING_DAYS
+}
+
+model Employee {
+  id               String   @id @default(cuid())
+  orgId            String
+  org              Organization @relation(fields: [orgId], references: [id])
+  name             String
+  email            String
+  phone            String?
+  designation      String?
+  dateOfJoining    DateTime?
+  monthlyGross     Int // paise
+  bankAccount      String?
+  bankIfsc         String?
+  upiVpa           String?
+  rzpContactId     String?
+  rzpFundAccountId String?
+  status           EmployeeStatus @default(ACTIVE)
+  items            PayrollItem[]
+  createdAt        DateTime @default(now())
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model PayrollRun {
+  id        String   @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id])
+  month     Int
+  year      Int
+  status    RunStatus @default(DRAFT)
+  totalNet  Int      @default(0)
+  items     PayrollItem[]
+  createdAt DateTime @default(now())
+
+  @@unique([orgId, month, year])
+}
+
+enum RunStatus {
+  DRAFT
+  FINALIZED
+  PAYING
+  PAID
+  PARTIALLY_PAID
+}
+
+model PayrollItem {
+  id              String   @id @default(cuid())
+  runId           String
+  run             PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employeeId      String
+  employee        Employee @relation(fields: [employeeId], references: [id])
+  // inputs
+  monthlyGross    Int
+  daysInMonth     Int
+  lopDays         Float    @default(0)
+  overtimeHours   Float    @default(0)
+  bonus           Int      @default(0)
+  reimbursements  Int      @default(0)
+  manualDeduction Int      @default(0)
+  // computed
+  earnedGross     Int      @default(0)
+  overtimeAmount  Int      @default(0)
+  statutoryJson   Json?
+  netPay          Int      @default(0)
+  // payout
+  rzpPayoutId     String?  @unique
+  payoutStatus    PayoutStatus @default(PENDING)
+  payoutFailReason String?
+  payslipUrl      String?
+
+  @@unique([runId, employeeId])
+}
+
+enum PayoutStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  PAID
+  FAILED
+  REVERSED
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  rzpEventId  String   @unique
+  type        String
+  payload     Json
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+}

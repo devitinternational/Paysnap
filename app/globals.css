@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background: #faf7f0;
+  color: #111111;
+}
+
+/* Neobrutalist button: solid fill, hard border, offset shadow, physical press. */
+@layer components {
+  .nb-btn {
+    @apply inline-flex items-center justify-center gap-2 border-[3px] border-ink rounded-crisp px-4 py-2 font-head font-bold shadow-hard transition-all;
+  }
+  .nb-btn:hover:not(:disabled) {
+    @apply -translate-x-0.5 -translate-y-0.5 shadow-hard-lg;
+  }
+  .nb-btn:active:not(:disabled) {
+    @apply translate-x-0 translate-y-0;
+    box-shadow: 0 0 0 #111111;
+  }
+  .nb-btn:disabled {
+    @apply opacity-50 cursor-not-allowed shadow-hard;
+  }
+  .nb-card {
+    @apply bg-white border-[3px] border-ink rounded-crisp shadow-hard;
+  }
+  .nb-input {
+    @apply border-[3px] border-ink rounded-crisp px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-primary;
+  }
+  .nb-pill {
+    @apply inline-block border-2 border-ink rounded-crisp px-2 py-0.5 text-xs font-bold uppercase tracking-wide;
+  }
+}
